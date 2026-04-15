@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>トモダチコレクション 性格测定</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #fff8ee; font-family: "PingFang SC","Noto Sans SC",sans-serif; min-height: 100vh; padding: 16px; }
+#app { max-width: 540px; margin: 0 auto; }
+.header { text-align: center; padding-bottom: 16px; }
+.header-emoji { font-size: 52px; margin-bottom: 8px; display: block; }
+.badge { display: inline-block; background: #FF6B35; color: white; font-weight: 800; font-size: 11px; letter-spacing: 2px; padding: 5px 14px; border-radius: 20px; margin-bottom: 10px; }
+.title { font-weight: 900; font-size: 24px; color: #1a1a2e; }
+.title span { color: #FF6B35; }
+.author { font-size: 13px; color: #FF6B35; margin-top: 6px; font-weight: 700; }
+.subtitle { font-size: 13px; color: #888; margin-top: 4px; }
+.progress-wrap { background: rgba(0,0,0,0.08); border-radius: 99px; height: 8px; margin-bottom: 4px; overflow: hidden; }
+.progress-bar { height: 100%; background: linear-gradient(90deg,#FF6B35,#FFD93D); border-radius: 99px; transition: width 0.3s; }
+.progress-text { text-align: right; font-size: 12px; color: #999; margin-bottom: 20px; font-weight: 700; }
+.section-label { display: flex; align-items: center; gap: 8px; margin: 20px 0 12px; font-size: 13px; font-weight: 700; color: #e85d04; }
+.section-label .sub { font-size: 11px; color: #bbb; font-weight: 400; }
+.section-line { flex: 1; height: 2px; background: linear-gradient(90deg,#FF6B35,transparent); border-radius: 2px; }
+.q-card { background: white; border-radius: 18px; padding: 18px; margin-bottom: 12px; box-shadow: 0 3px 12px rgba(0,0,0,0.07); border: 2px solid transparent; transition: border-color 0.2s; }
+.q-card.answered { border-color: #52b788; }
+.q-num { font-size: 11px; font-weight: 700; color: #FF6B35; margin-bottom: 5px; }
+.q-text { font-size: 14.5px; font-weight: 700; color: #1a1a2e; margin-bottom: 12px; line-height: 1.5; }
+.opt { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; background: #f8f8f8; border: 2px solid transparent; cursor: pointer; transition: all 0.15s; margin-bottom: 8px; }
+.opt:hover { background: #fff3e0; }
+.opt.selected { background: #fff3e0; border-color: #FF6B35; }
+.opt-dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #ccc; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 900; color: white; }
+.opt.selected .opt-dot { border-color: #FF6B35; background: #FF6B35; }
+.opt-text { font-size: 13.5px; color: #555; line-height: 1.4; }
+.opt.selected .opt-text { color: #1a1a2e; font-weight: 700; }
+.submit-wrap { text-align: center; margin-top: 24px; padding-bottom: 40px; }
+.error-msg { color: #e85d04; font-size: 13px; margin-bottom: 10px; display: none; }
+.btn-submit { background: #ccc; color: white; border: none; border-radius: 99px; padding: 16px 48px; font-weight: 900; font-size: 17px; cursor: not-allowed; }
+.btn-submit.ready { background: linear-gradient(135deg,#FF6B35,#e85d04); cursor: pointer; box-shadow: 0 6px 24px rgba(255,107,53,0.4); }
+
+/* Result */
+#result { display: none; }
+.result-hero { border-radius: 24px; padding: 28px 20px; text-align: center; color: white; margin-bottom: 16px; }
+.result-icon { font-size: 64px; margin-bottom: 8px; display: block; }
+.result-type { font-weight: 900; font-size: 30px; margin-bottom: 4px; }
+.result-sys { font-size: 14px; opacity: 0.9; margin-bottom: 14px; }
+.result-desc { background: rgba(255,255,255,0.18); border-radius: 14px; padding: 12px 14px; text-align: left; font-size: 14px; line-height: 1.6; }
+.slider-card { background: white; border-radius: 20px; padding: 20px; margin-bottom: 14px; box-shadow: 0 4px 14px rgba(0,0,0,0.08); }
+.slider-card h3 { font-weight: 900; font-size: 15px; margin-bottom: 16px; }
+.slider-row { margin-bottom: 18px; }
+.slider-axis-name { font-weight: 700; font-size: 13px; color: #333; margin-bottom: 4px; }
+.slider-ends { display: flex; justify-content: space-between; font-size: 11px; color: #aaa; margin-bottom: 5px; }
+.slider-track { position: relative; height: 10px; background: #f0f0f0; border-radius: 99px; }
+.slider-fill { position: absolute; left: 0; top: 0; height: 100%; border-radius: 99px; }
+.slider-thumb { position: absolute; top: 50%; transform: translate(-50%,-50%); width: 22px; height: 22px; border-radius: 50%; background: white; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 900; box-shadow: 0 2px 6px rgba(0,0,0,0.12); border: 3px solid; }
+.slider-val-label { text-align: center; font-size: 11px; font-weight: 700; margin-top: 4px; }
+.tip-box { background: #fff8e7; border-radius: 12px; padding: 10px 14px; font-size: 12.5px; color: #666; line-height: 1.5; margin-top: 4px; }
+.f1-card { background: #1a1a2e; border-radius: 20px; padding: 20px; margin-bottom: 14px; }
+.f1-card h3 { font-weight: 900; font-size: 15px; color: #FFD93D; margin-bottom: 12px; }
+.f1-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.f1-chip { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15); border-radius: 99px; padding: 6px 14px; color: white; font-size: 13px; }
+.btn-retry { width: 100%; background: white; color: #FF6B35; border: 2px solid #FF6B35; border-radius: 99px; padding: 14px; font-weight: 900; font-size: 15px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Quiz -->
+  <div id="quiz">
+    <div class="header">
+      <span class="header-emoji">🎮</span>
+      <div class="badge">トモダチコレクション 新生活</div>
+      <div class="title">测测你的 <span>Mii性格</span></div>
+      <div class="author">作者：小红书 @Carola</div>
+      <div class="subtitle">30道题 · 测定5轴滑块数值 · 对应16种性格</div>
+    </div>
+    <div class="progress-wrap"><div class="progress-bar" id="progBar" style="width:0%"></div></div>
+    <div class="progress-text" id="progText">0 / 30 已回答</div>
+    <div id="questions"></div>
+    <div class="submit-wrap">
+      <div class="error-msg" id="errMsg"></div>
+      <button class="btn-submit" id="submitBtn" onclick="handleSubmit()">还有 30 题未完成</button>
+    </div>
+  </div>
+
+  <!-- Result -->
+  <div id="result"></div>
+</div>
+
+<script>
+var questions = [
+  { id:1, axis:1, text:"做决定时，你通常…", opts:[
+    {t:"会仔细想清楚再行动，不轻易下结论", v:1},
+    {t:"大致想一想就行动了", v:4},
+    {t:"脑子里想到什么就做了", v:7},
+    {t:"几乎是反射式地立刻行动", v:8}
+  ]},
+  { id:2, axis:1, text:"朋友叫你临时去玩，你会…", opts:[
+    {t:"需要提前规划，临时真的很难", v:1},
+    {t:"考虑一下行程再决定", v:3},
+    {t:"通常能去就去，比较随性", v:6},
+    {t:"二话不说，马上出发！", v:8}
+  ]},
+  { id:3, axis:1, text:"做事的节奏，你更像哪种？", opts:[
+    {t:"稳扎稳打，宁可慢一点也要做对", v:1},
+    {t:"有条理，一步一步来", v:3},
+    {t:"速度比较快，效率优先", v:6},
+    {t:"风风火火，一刻也停不下来", v:8}
+  ]},
+  { id:4, axis:1, text:"面对紧急任务，你通常…", opts:[
+    {t:"会感到压力，但会一步步处理", v:2},
+    {t:"调整一下状态就能投入", v:4},
+    {t:"反而很兴奋，马上冲", v:6},
+    {t:"本来就随时备战，感觉没什么不同", v:8}
+  ]},
+  { id:5, axis:1, text:"你的朋友会如何形容你的行动力？", opts:[
+    {t:"说我做事太慢了，需要催", v:1},
+    {t:"说我稳，不慌不忙", v:3},
+    {t:"说我做事挺快的", v:6},
+    {t:"说我雷厉风行，甚至有点急", v:8}
+  ]},
+  { id:6, axis:1, text:"看到感兴趣的新事物，你会…", opts:[
+    {t:"先观望一段时间，确认再尝试", v:1},
+    {t:"慢慢了解，不急", v:3},
+    {t:"很快就会去试试看", v:6},
+    {t:"立刻冲过去体验", v:8}
+  ]},
+  { id:7, axis:2, text:"朋友问你他买的东西好不好看，你觉得不好，你会…", opts:[
+    {t:"夸一夸，找个优点说", v:1},
+    {t:"婉转地说有些地方不太适合", v:3},
+    {t:"比较直接说我不是很喜欢这风格", v:6},
+    {t:"直接说不好看，有啥说啥", v:8}
+  ]},
+  { id:8, axis:2, text:"你的沟通风格更偏向哪种？", opts:[
+    {t:"温和委婉，尽量不让人不舒服", v:1},
+    {t:"比较周到，但也会表达自己想法", v:3},
+    {t:"比较直接，说话不绕弯", v:6},
+    {t:"非常直接，想什么说什么", v:8}
+  ]},
+  { id:9, axis:2, text:"被问到不喜欢的事情，你会？", opts:[
+    {t:"找个理由模糊一下，不直说不喜欢", v:1},
+    {t:"温和地说我不太感兴趣", v:3},
+    {t:"比较直白地说这不是我的菜", v:6},
+    {t:"直接说不喜欢，理由也一起说出来", v:8}
+  ]},
+  { id:10, axis:2, text:"团队讨论时你不同意别人的意见，你会？", opts:[
+    {t:"先附和，再私下说想法", v:1},
+    {t:"婉转提出我有另一个角度", v:3},
+    {t:"比较明确地说我觉得这有问题", v:6},
+    {t:"直接说我不同意，原因是…", v:8}
+  ]},
+  { id:11, axis:2, text:"形容你说话方式，你觉得？", opts:[
+    {t:"我很注意措辞，说话很小心", v:1},
+    {t:"会照顾对方感受，但不会太隐晦", v:3},
+    {t:"比较直接，别人可能觉得我有点冲", v:6},
+    {t:"别人经常说我太直了，不会转弯", v:8}
+  ]},
+  { id:12, axis:3, text:"感到很开心时，你通常…", opts:[
+    {t:"心里高兴，但脸上不太看得出来", v:1},
+    {t:"会微微笑，比较内敛", v:3},
+    {t:"会明显看出来我在开心", v:6},
+    {t:"会非常夸张地表现出来，整个人都亮了", v:8}
+  ]},
+  { id:13, axis:3, text:"被夸奖时，你的反应是？", opts:[
+    {t:"说谢谢，表情平静", v:1},
+    {t:"有点不好意思，但不太表现出来", v:3},
+    {t:"会明显高兴，笑起来", v:6},
+    {t:"会非常开心，可能还会叫出来", v:8}
+  ]},
+  { id:14, axis:3, text:"看一部很感人的电影，你会？", opts:[
+    {t:"内心有点触动，但不会哭", v:1},
+    {t:"眼眶可能会红，但不会流泪", v:3},
+    {t:"会哭出来", v:6},
+    {t:"哭得很厉害，根本收不住", v:8}
+  ]},
+  { id:15, axis:3, text:"别人能从你脸上看出你的心情吗？", opts:[
+    {t:"基本看不出来，我是扑克脸", v:1},
+    {t:"偶尔能看出来，但大多时候不明显", v:3},
+    {t:"比较容易看出来", v:6},
+    {t:"心情完全写在脸上，藏不住", v:8}
+  ]},
+  { id:16, axis:3, text:"听到很搞笑的事，你会？", opts:[
+    {t:"嘴角微微上扬，内心在笑", v:1},
+    {t:"会笑，但比较克制", v:3},
+    {t:"会大笑", v:6},
+    {t:"笑到停不下来，整个人都要躺平了", v:8}
+  ]},
+  { id:17, axis:3, text:"遇到让你生气的事，你通常…", opts:[
+    {t:"表情几乎不变，但心里有数", v:1},
+    {t:"会有一点表现出来，但还算克制", v:3},
+    {t:"会明显表现出不满", v:6},
+    {t:"脸上立刻写满了我很生气", v:8}
+  ]},
+  { id:18, axis:4, text:"面对一件新挑战，你第一反应是？", opts:[
+    {t:"先把可能的风险都想一遍", v:1},
+    {t:"会评估一下，比较谨慎", v:3},
+    {t:"觉得应该没问题，可以试试", v:6},
+    {t:"太好了！机会来了，冲就对了", v:8}
+  ]},
+  { id:19, axis:4, text:"事情进展不顺利时，你通常…", opts:[
+    {t:"会很担心，开始考虑最坏情况", v:1},
+    {t:"有些焦虑，但会分析原因", v:3},
+    {t:"觉得会有办法解决的", v:6},
+    {t:"完全不担心，反正一定能解决！", v:8}
+  ]},
+  { id:20, axis:4, text:"出去旅游前，你会？", opts:[
+    {t:"详细规划每一个细节，担心出差错", v:1},
+    {t:"做好基本规划，重要的都查好", v:3},
+    {t:"大概看看，到了再说", v:6},
+    {t:"完全不查，说走就走，随缘", v:8}
+  ]},
+  { id:21, axis:4, text:"朋友让你参加一个不熟悉的活动，你会…", opts:[
+    {t:"先详细了解活动内容再决定", v:1},
+    {t:"问一下大概情况，再考虑", v:3},
+    {t:"觉得没问题，随便去去看", v:6},
+    {t:"直接答应！不用想那么多", v:8}
+  ]},
+  { id:22, axis:4, text:"对于未来，你的心态更像…", opts:[
+    {t:"会仔细规划，对不确定性感到不安", v:1},
+    {t:"有一定计划，但也有些担忧", v:3},
+    {t:"顺其自然，觉得会好的", v:6},
+    {t:"完全乐观，未来一定很美好！", v:8}
+  ]},
+  { id:23, axis:4, text:"天塌下来有高个子顶着，你认同这句话吗？", opts:[
+    {t:"不认同，还是要自己做好准备", v:1},
+    {t:"有道理，但我还是会担心", v:3},
+    {t:"比较认同，遇事不慌", v:6},
+    {t:"非常认同！担心有什么用，笑着过", v:8}
+  ]},
+  { id:24, axis:5, text:"别人对你的印象通常是？", opts:[
+    {t:"很有自己的风格，有点与众不同", v:1},
+    {t:"比较独特，但不至于太奇怪", v:3},
+    {t:"比较普通正常，随和", v:6},
+    {t:"很正常、稳重，符合大众期待", v:8}
+  ]},
+  { id:25, axis:5, text:"选择穿着时，你会？", opts:[
+    {t:"穿自己喜欢的，不管别人怎么看", v:1},
+    {t:"有自己风格但不会太夸张", v:3},
+    {t:"比较走大众路线", v:6},
+    {t:"以整洁得体为主，不爱特立独行", v:8}
+  ]},
+  { id:26, axis:5, text:"对于主流喜好（流行音乐、热门剧等），你？", opts:[
+    {t:"通常和大众品味不太一样", v:1},
+    {t:"有自己偏好，有时候和大众重叠", v:3},
+    {t:"经常和大多数人一样", v:6},
+    {t:"基本就是大众品味的代表", v:8}
+  ]},
+  { id:27, axis:5, text:"聊天时，你的话题倾向？", opts:[
+    {t:"聊一些别人可能没想过的角度", v:1},
+    {t:"有时常见话题有时冷门话题", v:3},
+    {t:"聊大家都感兴趣的通用话题", v:6},
+    {t:"以大家都熟悉的话题为主，很接地气", v:8}
+  ]},
+  { id:28, axis:5, text:"工作或学习时，你的方式？", opts:[
+    {t:"有自己一套别人不太理解的方法", v:1},
+    {t:"有些个人习惯，但大体还算正常", v:3},
+    {t:"基本按照常规方式做事", v:6},
+    {t:"完全按照正规流程来，不喜欢乱改", v:8}
+  ]},
+  { id:29, axis:5, text:"被人说奇怪，你会？", opts:[
+    {t:"觉得是赞美，很高兴", v:1},
+    {t:"还好，不太在意", v:3},
+    {t:"有点在意，希望被认为正常", v:5},
+    {t:"会很困扰，我很正常的啊！", v:8}
+  ]},
+  { id:30, axis:5, text:"你更认同哪句话？", opts:[
+    {t:"做自己最重要，不必融入大众", v:1},
+    {t:"有个性好，但也要融入社会", v:4},
+    {t:"和大家合得来比较重要", v:6},
+    {t:"遵循规则和常规是最稳妥的", v:8}
+  ]}
+];
+
+var sections = [
+  { label:"⚡ 行动力", sub:"行動は…", range:[1,6] },
+  { label:"💬 表达方式", sub:"言葉は…", range:[7,11] },
+  { label:"😄 情绪表现", sub:"表情は…", range:[12,17] },
+  { label:"🧠 思维方式", sub:"考え方は…", range:[18,23] },
+  { label:"✨ 整体气质", sub:"はっきり言って…", range:[24,30] }
+];
+
+var axisNames = ["行動は…","言葉は…","表情は…","考え方は…","はっきり言って…"];
+var axisLeft  = ["ゆっくり","マイルド","クール","慎重","個性的"];
+var axisRight = ["キビキビ","ストレート","豊か","楽観的","常識人"];
+var axisColors = ["#FF6B35","#4FC3A1","#FFD93D","#7B68EE","#FF85A1"];
+
+var typeData = {
+  "ふわふわ型": { sys:"ナゴミ系", icon:"🌸", desc:"终极治愈系！喜怒哀乐全写在脸上，感情非常丰富，身边有你大家都会放松下来。", col:"#ff8fab" },
+  "にこにこ型": { sys:"ナゴミ系", icon:"😊", desc:"永远面带微笑！不只是自己笑，还会想办法让周围的人都开心，其实是个很靠谱的人。", col:"#ff8fab" },
+  "ほんわか型": { sys:"ナゴミ系", icon:"🌼", desc:"温柔体贴，以和为贵。待人真诚，因为不会怀疑别人，要注意别被骗了。", col:"#ff8fab" },
+  "まったり型": { sys:"ナゴミ系", icon:"☁️", desc:"悠哉悠哉按自己节奏生活。不喜欢被催，有时候会有些小担心，但总体很治愈。", col:"#ff8fab" },
+  "キラキラ型": { sys:"ノリ系", icon:"⭐", desc:"万人迷！光芒四射，充满存在感。暗地里也付出了很多努力，是个有深度的闪亮人。", col:"#FF6B35" },
+  "ガンガン型": { sys:"ノリ系", icon:"⚡", desc:"元气炸弹！想到就做，行动力无人能敌。一旦开始谁也拦不住，永远充满能量。", col:"#FF6B35" },
+  "ワイワイ型": { sys:"ノリ系", icon:"🎉", desc:"社交达人！跟陌生人也能马上打成一片，能把困难的事变得有趣，天生的活跃分子。", col:"#FF6B35" },
+  "メラメラ型": { sys:"ノリ系", icon:"🔥", desc:"热血突进型！发现有趣的事就拉着周围人一起嗨，有时候有点霸道，但感染力超强。", col:"#FF6B35" },
+  "じっくり型": { sys:"クール系", icon:"🌊", desc:"情绪不外露，善于深思熟虑，说话有分量。偶尔会显得太严肃，但绝对是可靠的人。", col:"#4895ef" },
+  "きっちり型": { sys:"クール系", icon:"📐", desc:"认真完成每件事的类型。安静但该说的会说，不声不响却把事情做得最好。", col:"#4895ef" },
+  "し〜ん型":   { sys:"クール系", icon:"🌙", desc:"极度低调，心思既不写在脸上也不说出口。但内心坚强，是沉默的力量型。", col:"#4895ef" },
+  "サラサラ型": { sys:"クール系", icon:"💨", desc:"高雅冷静，做什么都很从容。不会被周围的气氛带着走，自有一套节奏。", col:"#4895ef" },
+  "バッサリ型": { sys:"ドライ系", icon:"🗡️", desc:"我行我素，不在乎别人说什么，行动迅速的能人。说话直接有时会被误会，但做事最靠谱。", col:"#2d6a4f" },
+  "バリバリ型": { sys:"ドライ系", icon:"💪", desc:"严厉的领导者！认准了就全力以赴，目标感极强。有时对人要求太高了。", col:"#2d6a4f" },
+  "テキパキ型": { sys:"ドライ系", icon:"⚙️", desc:"强势进取型！目标越高越燃。有时候有点冒失，但行动力和执行力超强。", col:"#2d6a4f" },
+  "サバサバ型": { sys:"ドライ系", icon:"🏔️", desc:"喜欢独来独往，不爱喧闹。内在力量惊人，是那种越到关键时刻越靠谱的人。", col:"#2d6a4f" }
+};
+
+var sysLabel = {"ナゴミ系":"温和治愈系","ノリ系":"活跃开朗系","クール系":"冷静思考系","ドライ系":"干练独立系"};
+
+var f1Matches = {
+  "ふわふわ型": ["Charles Leclerc 🇲🇨"],
+  "にこにこ型": ["Gabriel Bortoleto 🇧🇷"],
+  "ほんわか型": ["Alexander Albon 🇹🇭"],
+  "まったり型": ["Sergio Perez 🇲🇽"],
+  "キラキラ型": ["Lewis Hamilton 🇬🇧","Pierre Gasly 🇫🇷"],
+  "ガンガン型": ["Kimi Antonelli 🇮🇹"],
+  "ワイワイ型": ["Lando Norris 🇬🇧","Oliver Bearman 🇬🇧"],
+  "メラメラ型": ["Franco Colapinto 🇦🇷"],
+  "じっくり型": ["Oscar Piastri 🇦🇺","Valtteri Bottas 🇫🇮"],
+  "きっちり型": ["Carlos Sainz 🇪🇸","Isack Hadjar 🇫🇷","Arvid Lindblad 🇬🇧"],
+  "し〜ん型":   ["Lance Stroll 🇨🇦"],
+  "サラサラ型": [],
+  "バッサリ型": ["Max Verstappen 🇳🇱","Liam Lawson 🇳🇿"],
+  "バリバリ型": ["Fernando Alonso 🇪🇸"],
+  "テキパキ型": ["George Russell 🇬🇧","Nico Hulkenberg 🇩🇪"],
+  "サバサバ型": ["Esteban Ocon 🇫🇷"]
+};
+
+var answers = {};
+
+function buildQuiz() {
+  var html = "";
+  sections.forEach(function(sec) {
+    html += '<div class="section-label"><span>' + sec.label + '</span><span class="sub">' + sec.sub + '</span><div class="section-line"></div></div>';
+    questions.filter(function(q){ return q.id >= sec.range[0] && q.id <= sec.range[1]; }).forEach(function(q) {
+      html += '<div class="q-card" id="qcard-' + q.id + '">';
+      html += '<div class="q-num">第 ' + q.id + ' 题</div>';
+      html += '<div class="q-text">' + q.text + '</div>';
+      q.opts.forEach(function(o, oi) {
+        html += '<div class="opt" id="opt-' + q.id + '-' + oi + '" onclick="selectOpt(' + q.id + ',' + q.axis + ',' + o.v + ',' + oi + ',' + q.opts.length + ')">';
+        html += '<div class="opt-dot" id="dot-' + q.id + '-' + oi + '"></div>';
+        html += '<span class="opt-text">' + o.t + '</span></div>';
+      });
+      html += '</div>';
+    });
+  });
+  document.getElementById("questions").innerHTML = html;
+}
+
+function selectOpt(qid, axis, val, selIdx, total) {
+  for(var i=0;i<total;i++){
+    var el = document.getElementById("opt-"+qid+"-"+i);
+    var dot = document.getElementById("dot-"+qid+"-"+i);
+    el.classList.remove("selected");
+    dot.textContent = "";
+  }
+  document.getElementById("opt-"+qid+"-"+selIdx).classList.add("selected");
+  document.getElementById("dot-"+qid+"-"+selIdx).textContent = "✓";
+  var prev = answers[qid];
+  answers[qid] = {axis: axis, val: val};
+  if(!prev) document.getElementById("qcard-"+qid).classList.add("answered");
+  updateProgress();
+}
+
+function updateProgress() {
+  var n = Object.keys(answers).length;
+  document.getElementById("progBar").style.width = (n/30*100) + "%";
+  document.getElementById("progText").textContent = n + " / 30 已回答";
+  var btn = document.getElementById("submitBtn");
+  if(n >= 30) {
+    btn.textContent = "查看我的性格结果 🎉";
+    btn.classList.add("ready");
+  } else {
+    btn.textContent = "还有 " + (30-n) + " 题未完成";
+    btn.classList.remove("ready");
+  }
+}
+
+function calcResult() {
+  var axisVals = {1:[],2:[],3:[],4:[],5:[]};
+  Object.values(answers).forEach(function(a){ axisVals[a.axis].push(a.val); });
+  var scores = {};
+  for(var ax=1;ax<=5;ax++){
+    var vals = axisVals[ax];
+    scores[ax] = vals.length ? Math.round(vals.reduce(function(a,b){return a+b;},0)/vals.length) : 4;
+  }
+  var s1=scores[1]>=5, s2=scores[2]>=5, s3=scores[3]>=5, s4=scores[4]>=5;
+  var type;
+  if(!s1&&!s2&&s3&&s4)        type="ふわふわ型";
+  else if(!s1&&!s2&&s3&&!s4)  type="にこにこ型";
+  else if(!s1&&!s2&&!s3&&s4)  type="ほんわか型";
+  else if(!s1&&!s2&&!s3&&!s4) type="まったり型";
+  else if(s1&&!s2&&s3&&s4)    type="キラキラ型";
+  else if(s1&&s2&&s3&&s4)     type="ガンガン型";
+  else if(s1&&!s2&&s3&&!s4)   type="ワイワイ型";
+  else if(s1&&s2&&s3&&!s4)    type="メラメラ型";
+  else if(!s1&&s2&&!s3&&s4)   type="サラサラ型";
+  else if(!s1&&!s2&&!s3&&s4)  type="じっくり型";
+  else if(!s1&&s2&&!s3&&!s4)  type="きっちり型";
+  else if(!s1&&!s2&&!s3&&!s4) type="し〜ん型";
+  else if(s1&&s2&&!s3&&s4)    type="バリバリ型";
+  else if(s1&&s2&&!s3&&!s4)   type="バッサリ型";
+  else if(s1&&!s2&&!s3&&!s4)  type="テキパキ型";
+  else                         type="サバサバ型";
+  return {scores: scores, type: type};
+}
+
+function handleSubmit() {
+  var n = Object.keys(answers).length;
+  if(n < 30) {
+    var msg = document.getElementById("errMsg");
+    msg.textContent = "⚠️ 还有 " + (30-n) + " 题未回答，请全部作答后再提交";
+    msg.style.display = "block";
+    for(var i=0;i<questions.length;i++){
+      if(!answers[questions[i].id]){
+        document.getElementById("qcard-"+questions[i].id).scrollIntoView({behavior:"smooth",block:"center"});
+        break;
+      }
+    }
+    return;
+  }
+  var r = calcResult();
+  showResult(r);
+}
+
+function showResult(r) {
+  var scores = r.scores, type = r.type;
+  var td = typeData[type];
+  var drivers = f1Matches[type] || [];
+
+  var slidersHtml = "";
+  for(var ax=1;ax<=5;ax++){
+    var v = scores[ax];
+    var pct = ((v-1)/7*100).toFixed(1);
+    var c = axisColors[ax-1];
+    var lbl = v<=2 ? axisLeft[ax-1] : v>=7 ? axisRight[ax-1] : ("中间偏"+(v<=4?axisLeft[ax-1]:axisRight[ax-1]));
+    slidersHtml += '<div class="slider-row">'
+      + '<div class="slider-axis-name">'+axisNames[ax-1]+'</div>'
+      + '<div class="slider-ends"><span>'+axisLeft[ax-1]+'</span><span>'+axisRight[ax-1]+'</span></div>'
+      + '<div class="slider-track">'
+      + '<div class="slider-fill" style="width:'+pct+'%;background:linear-gradient(90deg,'+c+'66,'+c+')"></div>'
+      + '<div class="slider-thumb" style="left:'+pct+'%;color:'+c+';border-color:'+c+'">'+v+'</div>'
+      + '</div>'
+      + '<div class="slider-val-label" style="color:'+c+'">'+v+' / 8 → '+lbl+'</div>'
+      + '</div>';
+  }
+
+  var driversHtml = drivers.length
+    ? drivers.map(function(d){ return '<span class="f1-chip">🏎️ '+d+'</span>'; }).join("")
+    : '<span class="f1-chip">这种性格在围场很独特！</span>';
+
+  var html = '<div class="result-hero" style="background:linear-gradient(135deg,'+td.col+','+td.col+'bb);box-shadow:0 8px 28px '+td.col+'55">'
+    + '<span class="result-icon">'+td.icon+'</span>'
+    + '<div class="result-type">'+type+'</div>'
+    + '<div class="result-sys">'+td.sys+'（'+sysLabel[td.sys]+'）</div>'
+    + '<div class="result-desc">'+td.desc+'</div>'
+    + '</div>'
+    + '<div class="slider-card"><h3>🎚️ 你的五轴滑块数值</h3>'+slidersHtml
+    + '<div class="tip-box">💡 游戏中设置：创建Mii时，把5个滑块按上面数字设置对应档位（1=最左，8=最右）</div></div>'
+    + '<div class="f1-card"><h3>🏎️ 与你性格相近的F1车手</h3><div class="f1-chips">'+driversHtml+'</div></div>'
+    + '<button class="btn-retry" onclick="restart()">🔄 重新测试</button>';
+
+  document.getElementById("quiz").style.display = "none";
+  var resultEl = document.getElementById("result");
+  resultEl.innerHTML = html;
+  resultEl.style.display = "block";
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+function restart() {
+  answers = {};
+  document.getElementById("result").style.display = "none";
+  document.getElementById("quiz").style.display = "block";
+  document.getElementById("errMsg").style.display = "none";
+  updateProgress();
+  questions.forEach(function(q){
+    document.getElementById("qcard-"+q.id).classList.remove("answered");
+    q.opts.forEach(function(_,i){
+      document.getElementById("opt-"+q.id+"-"+i).classList.remove("selected");
+      document.getElementById("dot-"+q.id+"-"+i).textContent = "";
+    });
+  });
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+buildQuiz();
+</script>
+</body>
+</html>
